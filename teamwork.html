@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>遊戲評論</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #f5f7fa; --card: #ffffff; --text: #2d3748; --text-light: #718096;
+            --border: #e2e8f0; --primary: #4a5568; --primary-light: #edf2f7;
+            --accent: #63b3ed; --accent-soft: #bee3f8; --danger: #fc8181;
+            --success: #68d391; --shadow: 0 2px 8px rgba(0,0,0,0.06);
+            --shadow-lg: 0 4px 16px rgba(0,0,0,0.08);
+        }
+        body {
+            font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+            background: var(--bg); color: var(--text); min-height: 100vh;
+        }
+        .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+        
+        /* Header */
+        header {
+            background: var(--card); border-bottom: 1px solid var(--border);
+            padding: 16px 0; position: sticky; top: 0; z-index: 100;
+            box-shadow: var(--shadow);
+        }
+        .header-inner { max-width: 1100px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 1.6rem; font-weight: 700; color: var(--primary); letter-spacing: -0.5px; }
+        .logo span { color: var(--accent); }
+        
+        /* Input Panel */
+        .input-panel {
+            background: var(--card); border-radius: 16px; padding: 24px;
+            box-shadow: var(--shadow); border: 1px solid var(--border);
+            margin-bottom: 24px;
+        }
+        .input-panel h3 {
+            font-size: 1.1rem; color: var(--primary); margin-bottom: 16px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .input-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+        }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 0.9rem; color: var(--text-light); font-weight: 500; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 10px 14px; border: 1px solid var(--border);
+            border-radius: 8px; font-size: 0.95rem; background: var(--bg); color: var(--text);
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none; border-color: var(--accent);
+        }
+        .form-group textarea { resize: vertical; min-height: 60px; }
+        .input-grid .form-group { margin-bottom: 0; }
+        .input-grid .form-group input, .input-grid .form-group select {
+            padding: 10px 12px; font-size: 0.9rem;
+        }
+        .input-row {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;
+        }
+        .input-actions {
+            display: flex; gap: 10px; margin-top: 16px; align-items: flex-end;
+        }
+        .btn-submit {
+            padding: 10px 28px; background: var(--accent); color: white;
+            border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; font-weight: 600;
+            transition: background 0.2s;
+        }
+        .btn-submit:hover { background: #4299e1; }
+        .btn-cancel {
+            padding: 10px 24px; background: var(--primary-light); color: var(--primary);
+            border: none; border-radius: 8px; cursor: pointer; font-weight: 600;
+        }
+        .img-upload-area {
+            border: 2px dashed var(--border); border-radius: 10px; padding: 16px;
+            text-align: center; color: var(--text-light); cursor: pointer;
+            transition: border-color 0.2s; position: relative; min-height: 80px;
+            display: flex; align-items: center; justify-content: center; flex-direction: column;
+        }
+        .img-upload-area:hover { border-color: var(--accent); }
+        .img-upload-area.has-img { border-style: solid; border-color: var(--accent-soft); }
+        .img-upload-area img { max-height: 100px; border-radius: 6px; }
+        .img-upload-area input[type="file"] {
+            position: absolute; inset: 0; opacity: 0; cursor: pointer;
+        }
+        
+        /* Tabs */
+        .tabs { display: flex; gap: 4px; margin-bottom: 24px; background: var(--card); padding: 6px; border-radius: 12px; box-shadow: var(--shadow); }
+        .tab-btn {
+            flex: 1; padding: 10px; border: none; background: transparent; color: var(--text-light);
+            border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 500; transition: all 0.2s;
+        }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .tab-btn:hover:not(.active) { background: var(--primary-light); color: var(--primary); }
+        
+        /* Search & Filter */
+        .toolbar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .search-box {
+            flex: 1; min-width: 200px; padding: 10px 16px; border: 1px solid var(--border);
+            border-radius: 10px; font-size: 0.95rem; background: var(--card);
+        }
+        .filter-select {
+            padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px;
+            background: var(--card); font-size: 0.9rem; color: var(--text); min-width: 140px;
+        }
+        
+        /* Game Cards */
+        .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .game-card {
+            background: var(--card); border-radius: 16px; padding: 20px;
+            box-shadow: var(--shadow); border: 1px solid var(--border);
+            transition: transform 0.2s, box-shadow 0.2s; position: relative;
+        }
+        .game-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+        .game-img {
+            width: 100%; height: 160px; object-fit: cover; border-radius: 12px;
+            background: var(--primary-light); margin-bottom: 14px; display: block;
+        }
+        .game-img-placeholder {
+            width: 100%; height: 160px; border-radius: 12px; background: linear-gradient(135deg, var(--primary-light), var(--bg));
+            display: flex; align-items: center; justify-content: center; color: var(--text-light);
+            font-size: 0.85rem; margin-bottom: 14px; border: 2px dashed var(--border);
+        }
+        .game-title { font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+        .game-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .tag {
+            display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem;
+            font-weight: 600; cursor: pointer; transition: opacity 0.2s;
+        }
+        .tag:hover { opacity: 0.8; }
+        .tag-genre { background: var(--accent-soft); color: #2b6cb0; }
+        .tag-company { background: #e9d8fd; color: #6b46c1; }
+        .tag-similar { background: #c6f6d5; color: #276749; }
+        .rating { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
+        .star { color: #ecc94b; font-size: 1.1rem; }
+        .star.empty { color: var(--border); }
+        .game-comment {
+            font-size: 0.9rem; color: var(--text-light); line-height: 1.5;
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .card-actions {
+            position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; opacity: 0; transition: opacity 0.2s;
+        }
+        .game-card:hover .card-actions { opacity: 1; }
+        .card-actions button {
+            width: 32px; height: 32px; border-radius: 8px; border: none; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 0.85rem;
+        }
+        .btn-edit { background: var(--accent-soft); color: #2b6cb0; }
+        .btn-delete { background: #fed7d7; color: #c53030; }
+        
+        /* Empty State */
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-light); }
+        .empty-state h3 { font-size: 1.2rem; margin-bottom: 8px; color: var(--text); }
+        
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: var(--primary); color: white; padding: 12px 24px; border-radius: 10px;
+            font-size: 0.9rem; box-shadow: var(--shadow-lg); transition: transform 0.3s; z-index: 300;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div class="logo">遊戲<span>評論</span></div>
+    </div>
+</header>
+
+<div class="container">
+    <!-- Input Panel -->
+    <div class="input-panel" id="inputPanel">
+        <h3>📝 新增遊戲</h3>
+        <form id="gameForm" onsubmit="saveGame(event)">
+            <div class="input-grid">
+                <div class="form-group">
+                    <label>遊戲名稱 *</label>
+                    <input type="text" id="gName" placeholder="輸入遊戲名稱" required>
+                </div>
+                <div class="form-group">
+                    <label>遊戲類型 *</label>
+                    <input type="text" id="gGenre" placeholder="例如：RPG、動作、策略" required>
+                </div>
+                <div class="form-group">
+                    <label>遊戲公司 *</label>
+                    <input type="text" id="gCompany" placeholder="例如：Nintendo、Sony" required>
+                </div>
+                <div class="form-group">
+                    <label>相似標籤</label>
+                    <input type="text" id="gSimilar" placeholder="例如：開放世界、像素風格">
+                </div>
+                <div class="form-group">
+                    <label>評分</label>
+                    <select id="gRating">
+                        <option value="5">★★★★★ (5/5)</option>
+                        <option value="4">★★★★☆ (4/5)</option>
+                        <option value="3">★★★☆☆ (3/5)</option>
+                        <option value="2">★★☆☆☆ (2/5)</option>
+                        <option value="1">★☆☆☆☆ (1/5)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>遊戲封面圖</label>
+                    <div class="img-upload-area" id="imgUploadArea" onclick="document.getElementById('gImage').click()">
+                        <span id="uploadText">📷 點擊上傳圖片</span>
+                        <div id="uploadPreview"></div>
+                        <input type="file" id="gImage" accept="image/*" onchange="previewImage(event)">
+                    </div>
+                </div>
+            </div>
+            <div class="input-row">
+                <div class="form-group" style="grid-column:1/-1;">
+                    <label>評論</label>
+                    <textarea id="gComment" placeholder="寫下你對這款遊戲的想法..."></textarea>
+                </div>
+            </div>
+            <input type="hidden" id="gId">
+            <div class="input-actions">
+                <button type="submit" class="btn-submit" id="submitBtn">新增遊戲</button>
+                <button type="button" class="btn-cancel" id="cancelBtn" onclick="resetForm()" style="display:none;">取消編輯</button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Tabs -->
+    <div class="tabs" id="mainTabs">
+        <button class="tab-btn active" onclick="switchTab('all')">全部遊戲</button>
+        <button class="tab-btn" onclick="switchTab('genre')">依類型</button>
+        <button class="tab-btn" onclick="switchTab('company')">依公司</button>
+        <button class="tab-btn" onclick="switchTab('rating')">依評分</button>
+    </div>
+    
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <input type="text" class="search-box" id="searchInput" placeholder="搜尋遊戲名稱..." oninput="renderGames()">
+        <select class="filter-select" id="filterSelect" onchange="renderGames()">
+            <option value="">全部類型</option>
+        </select>
+    </div>
+    
+    <!-- Section Title -->
+    <div id="sectionTitle" style="margin-bottom:16px;font-size:1.1rem;font-weight:600;color:var(--primary);"></div>
+    
+    <!-- Games Grid -->
+    <div class="games-grid" id="gamesGrid"></div>
+    
+    <!-- Empty State -->
+    <div class="empty-state" id="emptyState">
+        <h3>還沒有遊戲記錄</h3>
+        <p>使用上方表單新增你的第一款遊戲吧！</p>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+    // ===================== DATA =====================
+    let currentTab = 'all';
+    let currentTagFilter = null;
+    let editingId = null;
+    let imgDataUrl = null;
+
+    const STORAGE_KEY = 'gameReviews';
+
+    function getGames() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        return stored ? JSON.parse(stored) : [];
+    }
+    function saveGames(games) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+    }
+
+    // ===================== GAME CRUD =====================
+    function resetForm() {
+        editingId = null;
+        imgDataUrl = null;
+        document.getElementById('gameForm').reset();
+        document.getElementById('uploadPreview').innerHTML = '';
+        document.getElementById('uploadText').textContent = '📷 點擊上傳圖片';
+        document.getElementById('imgUploadArea').classList.remove('has-img');
+        document.getElementById('submitBtn').textContent = '新增遊戲';
+        document.getElementById('cancelBtn').style.display = 'none';
+        document.getElementById('gId').value = '';
+    }
+
+    function editGame(id) {
+        const games = getGames();
+        const g = games.find(x => x.id === id);
+        if (!g) return;
+        editingId = id;
+        imgDataUrl = g.image || null;
+        document.getElementById('gName').value = g.name;
+        document.getElementById('gGenre').value = g.genre;
+        document.getElementById('gCompany').value = g.company;
+        document.getElementById('gSimilar').value = g.similar || '';
+        document.getElementById('gRating').value = g.rating;
+        document.getElementById('gComment').value = g.comment || '';
+        document.getElementById('gId').value = id;
+
+        const preview = document.getElementById('uploadPreview');
+        const uploadText = document.getElementById('uploadText');
+        const area = document.getElementById('imgUploadArea');
+        if (g.image) {
+            preview.innerHTML = `<img src="${g.image}" style="max-height:100px;border-radius:6px;">`;
+            uploadText.textContent = '';
+            area.classList.add('has-img');
+        } else {
+            preview.innerHTML = '';
+            uploadText.textContent = '📷 點擊上傳圖片';
+            area.classList.remove('has-img');
+        }
+
+        document.getElementById('submitBtn').textContent = '更新遊戲';
+        document.getElementById('cancelBtn').style.display = 'inline-block';
+        document.getElementById('inputPanel').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function deleteGame(id) {
+        if (!confirm('確定要刪除這款遊戲嗎？')) return;
+        let games = getGames();
+        games = games.filter(g => g.id !== id);
+        saveGames(games);
+        if (editingId === id) resetForm();
+        renderGames();
+        showToast('已刪除');
+    }
+
+    function saveGame(e) {
+        e.preventDefault();
+        const name = document.getElementById('gName').value.trim();
+        const genre = document.getElementById('gGenre').value.trim();
+        const company = document.getElementById('gCompany').value.trim();
+        const similar = document.getElementById('gSimilar').value.trim();
+        const rating = parseInt(document.getElementById('gRating').value);
+        const comment = document.getElementById('gComment').value.trim();
+        let games = getGames();
+
+        if (editingId) {
+            const idx = games.findIndex(g => g.id === editingId);
+            if (idx !== -1) {
+                games[idx] = { ...games[idx], name, genre, company, similar, rating, comment, image: imgDataUrl || games[idx].image };
+            }
+            showToast('遊戲已更新');
+        } else {
+            const newGame = {
+                id: 'g' + Date.now(), name, genre, company, similar, rating, comment,
+                image: imgDataUrl || ''
+            };
+            games.unshift(newGame);
+            showToast('遊戲已新增');
+        }
+        saveGames(games);
+        resetForm();
+        renderGames();
+    }
+
+    function previewImage(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+            imgDataUrl = ev.target.result;
+            document.getElementById('uploadPreview').innerHTML = `<img src="${imgDataUrl}" style="max-height:100px;border-radius:6px;">`;
+            document.getElementById('uploadText').textContent = '';
+            document.getElementById('imgUploadArea').classList.add('has-img');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // ===================== RENDER =====================
+    function switchTab(tab) {
+        currentTab = tab;
+        currentTagFilter = null;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        renderGames();
+    }
+
+    function filterByTag(type, value) {
+        currentTagFilter = { type, value };
+        renderGames();
+    }
+
+    function renderGames() {
+        let games = getGames();
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        const genreFilter = document.getElementById('filterSelect').value;
+
+        if (search) games = games.filter(g => g.name.toLowerCase().includes(search));
+        if (genreFilter) games = games.filter(g => g.genre === genreFilter);
+        if (currentTagFilter) {
+            const { type, value } = currentTagFilter;
+            if (type === 'genre') games = games.filter(g => g.genre === value);
+            if (type === 'company') games = games.filter(g => g.company === value);
+            if (type === 'similar') games = games.filter(g => g.similar === value);
+        }
+
+        let displayData = [];
+        let sectionTitle = '';
+
+        if (currentTab === 'all') {
+            displayData = games.map(g => ({ group: null, games: [g] }));
+            sectionTitle = currentTagFilter ? `標籤：${currentTagFilter.value}` : '全部遊戲';
+        } else if (currentTab === 'genre') {
+            const groups = groupBy(games, 'genre');
+            displayData = Object.entries(groups).map(([k, v]) => ({ group: k, games: v }));
+            sectionTitle = '依類型分類';
+        } else if (currentTab === 'company') {
+            const groups = groupBy(games, 'company');
+            displayData = Object.entries(groups).map(([k, v]) => ({ group: k, games: v }));
+            sectionTitle = '依公司分類';
+        } else if (currentTab === 'rating') {
+            const groups = {};
+            for (let i = 5; i >= 1; i--) { groups[i + ' 星'] = games.filter(g => g.rating === i); }
+            displayData = Object.entries(groups).map(([k, v]) => ({ group: k, games: v }));
+            sectionTitle = '依評分分類';
+        }
+
+        document.getElementById('sectionTitle').textContent = sectionTitle;
+
+        const grid = document.getElementById('gamesGrid');
+        const empty = document.getElementById('emptyState');
+
+        if (games.length === 0) {
+            grid.innerHTML = '';
+            empty.classList.remove('hidden');
+            return;
+        }
+        empty.classList.add('hidden');
+
+        let html = '';
+        displayData.forEach(({ group, games: groupGames }) => {
+            if (group) {
+                html += `<div style="grid-column:1/-1;margin-top:8px;margin-bottom:-4px;">
+                <span style="font-size:0.95rem;font-weight:700;color:var(--primary);background:var(--primary-light);padding:6px 14px;border-radius:8px;">${escapeHtml(group)}</span>
+            </div>`;
+            }
+            groupGames.forEach(g => {
+                html += renderCard(g);
+            });
+        });
+
+        grid.innerHTML = html;
+        updateFilterOptions();
+    }
+
+    function renderCard(g) {
+        const stars = '★'.repeat(g.rating) + '☆'.repeat(5 - g.rating);
+        const imgHtml = g.image
+            ? `<img src="${g.image}" class="game-img" alt="${g.name}">`
+            : `<div class="game-img-placeholder">暫無圖片</div>`;
+        return `
+    <div class="game-card">
+        <div class="card-actions">
+            <button class="btn-edit" onclick="editGame('${g.id}')" title="編輯">✎</button>
+            <button class="btn-delete" onclick="deleteGame('${g.id}')" title="刪除">✕</button>
+        </div>
+        ${imgHtml}
+        <div class="game-title">${escapeHtml(g.name)}</div>
+        <div class="game-meta">
+            <span class="tag tag-genre" onclick="filterByTag('genre','${escapeHtml(g.genre)}')">${escapeHtml(g.genre)}</span>
+            <span class="tag tag-company" onclick="filterByTag('company','${escapeHtml(g.company)}')">${escapeHtml(g.company)}</span>
+            ${g.similar ? `<span class="tag tag-similar" onclick="filterByTag('similar','${escapeHtml(g.similar)}')">${escapeHtml(g.similar)}</span>` : ''}
+        </div>
+        <div class="rating">
+            <span class="star">${stars}</span>
+            <span style="font-size:0.85rem;color:var(--text-light);margin-left:4px;">${g.rating}/5</span>
+        </div>
+        ${g.comment ? `<div class="game-comment">${escapeHtml(g.comment)}</div>` : ''}
+    </div>`;
+    }
+
+    function groupBy(arr, key) {
+        return arr.reduce((acc, item) => {
+            const val = item[key] || '未分類';
+            (acc[val] = acc[val] || []).push(item);
+            return acc;
+        }, {});
+    }
+
+    function updateFilterOptions() {
+        const games = getGames();
+        const genres = [...new Set(games.map(g => g.genre))].sort();
+        const select = document.getElementById('filterSelect');
+        const currentVal = select.value;
+        select.innerHTML = '<option value="">全部類型</option>' + genres.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+        select.value = currentVal;
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // ===================== UTILS =====================
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    // Init
+    renderGames();
+</script>
+
+</body>
+</html>
